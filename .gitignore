@@ -58,3 +58,7 @@ week09_midterm.md
 models/
 data/embeddings/
 *.html
+
+# Week 12
+data/processed_v2/
+data/processed_v2_800/
