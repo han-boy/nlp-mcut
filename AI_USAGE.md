@@ -10,7 +10,7 @@
 | ChatGPT | 4o (免費版) | Week 04, 08 |
 | Claude | 3.5 Sonnet | Week 04, 08 |
 | Antigravity AI Pair Programmer | Gemini 3.8 Flash | Week 08, 09, 10 |
-| Antigravity AI Pair Programmer | Gemini 4 Hydrogen | Week 12 |
+| Antigravity AI Pair Programmer | Gemini 4 Hydrogen | Week 12, 13 |
 
 ---
 
@@ -125,3 +125,27 @@
 - **切塊與斷言檢查**：先在終端機跑 `python src/rechunk_v2.py` 確認讀取 9 份法規並產出 270 個 chunks（中文最長 501 字），再執行 notebook 裡的 `assert` 檢查確認 `fixed_chunks`、`hit_at_k`、`topk_chars` 全部出現 ✅。
 - **實際數值與 JSON 核對**：打開產出的 `week12_retrieval_eval.json` 核對每種策略的 `chunks` 數量、`hit@1`/`hit@3`/`hit@5` 以及前 3/5 名總字數，並確認我出的兩題（期中停修受理時間、結婚請假天數與證明）確實存在於 `data/processed_v2/` 且取得對應排名（B、D 均為第 1 名）。
 - **Git 安全與檔案檢查**：執行 `git status` 確認 `.gitignore` 已自動忽略 `data/processed_v2/`、`data/processed_v2_800/` 與 `data/embeddings/week12_v2_emb.npy`，不會把暫存向量和切塊 JSON 推上 GitHub。
+
+---
+
+## Week 13：API key 設定與檢查（停課週作業）
+
+### 任務內容與 AI 協作紀錄
+
+這週主要在替第 14 週的期末 RAG 問答系統做準備：申請並設定個人 Groq API key（存在本地 `.env`）、安裝 `openai` 與 `python-dotenv` 套件、確認 `.gitignore` 會忽略 `.env` 不會外洩到 GitHub，並實測直接不給校規條文就問語言模型會發生什麼事。
+
+#### 1. 我問了 AI 哪些問題？
+- **問法 1（環境與套件確認）**：「這週只需要安裝 `openai` 和 `python-dotenv` 嗎？`requirements.txt` 與 `.gitignore` 需要注意什麼？」
+- **問法 2（Groq API 呼叫方式）**：「為什麼連到 Groq 可以直接用 `openai` 套件，只要把 `base_url` 改成 `https://api.groq.com/openai/v1`？」
+- **問法 3（無上下文幻覺現象）**：「不給條文直接問模型明志科大的停修科數跟心理健康假天數時，為什麼第一題答對了 2 科，第二題卻非常肯定地說『根據教育部規定最高可請 30 天』？」
+
+#### 2. AI 的回答哪裡正確？哪裡需要特別注意？
+- **正確的地方**：
+  - AI 解釋 Groq 提供了與 OpenAI Chat Completions 相容的 API 介面（OpenAI-compatible endpoint），所以只要更換 `base_url` 與 `api_key` 就能沿用同一套 `OpenAI` client 寫法，不需要再額外學另一套 SDK。
+  - AI 針對無上下文測試的差異解釋得很清楚：第一題「每學期停修以 2 科為限」剛好和許多大學常見規定一致，模型靠訓練記憶猜對了；但第二題「心理健康假」各校與法規版本差異很大，模型沒有因為不知道明志科大的校規而拒答，反而直接套用它記憶中的其他說法給出錯誤的「30 天」（實際校規為每學期最多 7 天），這就是典型的 **LLM 幻覺 (Hallucination)**。
+- **需要注意的地方**：
+  - AI 特別提醒 API key 安全守則：**絕不能把 `.env` 加入 Git 追蹤，也不能把金鑰貼進 notebook 或文件裡**；在執行 notebook 前一定要先跑 `git check-ignore -q .env` 與 `git ls-files .env` 雙重確認。
+
+#### 3. 我如何進行查證？
+- **Git 與金鑰安全查證**：執行 `git check-ignore -v .env` 確認命中 `.gitignore` 第 19 行，並確認 `git ls-files .env` 沒有輸出、notebook 輸出僅印出前 8 碼遮罩，且 `week13_api_check.json` 通過 `assert API_KEY not in text`。
+- **模型實際輸出查證**：執行 `notebooks/13_api_check.ipynb` 後直接核對 `week13_api_check.json` 裡的 `no_context_answers`，親眼看到模型針對「心理健康假」輸出「30 天」而真實校規為「7 天」，印證第 14 週必須先檢索條文再交給語言模型回答（RAG）的必要性。
